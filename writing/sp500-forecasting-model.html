@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>S&amp;P 500 Forecasting Model | Jacob George</title>
+  <meta name="description" content="A rolling regression model for next-day S&P 500 move size, developed for STAT-UB 103 at NYU Stern.">
+  <link rel="stylesheet" href="../style.css?v=business-trends-3">
+  <style>
+    .result-figure{margin:24px 0 28px;padding:24px;background:white;border:1px solid var(--line);border-radius:5px}
+    .result-figure figcaption{font-weight:600;font-size:19px;margin-bottom:4px}
+    .result-note{color:var(--muted);font-size:15px;line-height:1.4;margin:0 0 18px}
+    .result-row{margin:15px 0}
+    .result-label{display:flex;justify-content:space-between;gap:12px;font-size:17px;font-weight:500;margin-bottom:6px}
+    .result-track{background:var(--soft);height:18px;border-radius:3px;overflow:hidden}
+    .result-bar{height:100%;background:#a49ab4;border-radius:3px}
+    .result-bar.ours{background:var(--accent)}
+    .result-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-top:5px}
+    .result-conclusion{font-size:17px;margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);line-height:1.5}
+    .feature-table{width:100%;border-collapse:collapse;margin:14px 0 28px;font-size:16px;line-height:1.45}
+    .feature-table th,.feature-table td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+    .feature-table th{color:var(--accent);font-weight:600}
+    .feature-table td:first-child{width:38%;font-weight:500}
+    .model-equation{background:var(--soft);border-radius:4px;padding:16px;font-variant-numeric:tabular-nums;font-size:17px;line-height:1.7;overflow-wrap:anywhere}
+    @media(max-width:620px){.result-figure{padding:18px}.feature-table{font-size:15px}.feature-table th,.feature-table td{padding:8px 5px}.model-equation{font-size:16px}}
+  </style>
+</head>
+<body>
+<div class="site">
+  <header><a class="name" href="../index.html">Jacob George</a><p class="school">NYU Stern School of Business</p><nav aria-label="Main navigation"><a href="../index.html">Finance</a><a href="../about.html">About</a><a href="../outside-class.html">Outside Class</a></nav></header>
+  <main class="essay">
+    <a class="essay-back" href="../financial-models.html">Financial Models</a>
+    <article>
+      <h1>S&amp;P 500 Forecasting Model</h1>
+      <p class="essay-meta">Jacob George · STAT-UB 103 · Fall 2026</p>
+      <p>For our statistics miniproject at NYU Stern, my team was asked to develop a model that predicts how much the S&amp;P 500 would move on the following trading day. The goal was not to predict whether the market would go up or down. A 1% decline and a 1% gain were treated the same because both represent a move of 1%. We compared our predictions against a simple benchmark that uses the average absolute daily return over the preceding 20 trading days.</p>
+      <p>The question we wanted to answer was whether information about today's market could make us better at predicting tomorrow's volatility than simply taking the recent average.</p>
+      <h2 class="smallheading">How we built the model</h2>
+      <p>We used multiple linear regression with a rolling 200-trading-day training window. Each day, the regression was refitted using the most recent 200 observations available at that point. This gave the model enough data to estimate its six coefficients without relying too heavily on older market conditions. We combined measures of expected volatility, recent S&amp;P 500 moves, and trading ranges from stocks in different sectors.</p>
+      <table class="feature-table">
+        <thead><tr><th scope="col">Model input</th><th scope="col">Why we included it</th></tr></thead>
+        <tbody>
+          <tr><td> x1 · √min(VIX, VIX9D)</td><td>Measures expected volatility across shorter and longer time horizons while limiting the influence of a single high reading.</td></tr>
+          <tr><td>x2 · Log of JPMorgan's intraday range</td><td>Captures uncertainty in a major financial stock.</td></tr>
+          <tr><td>x3 · Positive six-day VIX increase, cubed</td><td>Emphasizes sharp increases in expected market volatility.</td></tr>
+          <tr><td>x4 · Two-day weighted average move (60% today, 40% yesterday)</td><td>Captures very recent changes in market activity.</td></tr>
+          <tr><td>x5 · Average log range of Tesla and Realty Income</td><td>Brings in market information from companies in different sectors.</td></tr>
+          <tr><td>x6 · Largest five-day move divided by the five-day average plus 0.01</td><td>Distinguishes an unusually large recent move from the general level of volatility.</td></tr>
+        </tbody>
+      </table>
+      <p>One fitted equation from December 10 was:</p>
+      <p class="model-equation">Predicted move (%) = −1.4291 + 0.406831x₁ + 0.0773451x₂ + 0.000811197x₃ − 0.343003x₄ + 0.341247x₅ + 0.11789x₆</p>
+      <p>These coefficients changed as the training window rolled forward. The negative coefficient on the two-day weighted average was different from what we expected, which is a reminder that the relationship between one input and the forecast depends on the other variables in the regression.</p>
+      <h2 class="smallheading">How did we do against the benchmark?</h2>
+      <p>We evaluated the model using mean absolute error (MAE), or the average distance between a predicted move and the actual move, measured in percentage points per day. A lower value means the predictions were closer to the actual moves.</p>
+      <figure class="result-figure" aria-label="Practice round mean absolute error: benchmark 0.4801 percentage points; our regression 0.4103 percentage points. Lower is better.">
+        <figcaption>Historical practice round</figcaption>
+        <p class="result-note">Mean absolute error (percentage points per day) · Lower is better</p>
+        <div class="result-row"><div class="result-label"><span>20-day average benchmark</span><span>0.4801</span></div><div class="result-track" aria-hidden="true"><div class="result-bar" style="width:96.02%"></div></div></div>
+        <div class="result-row"><div class="result-label"><span>Our regression model</span><span>0.4103</span></div><div class="result-track" aria-hidden="true"><div class="result-bar ours" style="width:82.06%"></div></div></div>
+        <div class="result-axis" aria-hidden="true"><span>0</span><span>0.50</span></div>
+        <p class="result-conclusion"><strong>14.55% lower prediction error</strong><br>Our model's average miss was 0.0698 percentage points smaller than the benchmark's.</p>
+      </figure>
+      <p>These are the results from the historical practice round recorded in our submitted-model report. The competition also included live predictions during the week of December 14–18. The practice-round result is not a claim about the model's performance during that separate live week.</p>
+      <h2 class="smallheading">What we learned</h2>
+      <p>One of our more useful changes was adding the ratio of the largest recent S&amp;P 500 move to the five-day average. With our other five inputs, the practice-round MAE was 0.4130. Adding the ratio reduced it to 0.4103. Rather than just using two measures of average market volatility, the model now had a way to distinguish a particularly unusual day from a period when the market had consistently been volatile. The improvement was small, and because we selected features using practice results, it would need to hold up on new data before we could conclude that it was reliable.</p>
+      <p class="result-note">Source: STAT-UB 103 team forecasting report, December 2026.</p>
+    </article>
+  </main>
+</div>
+</body>
+</html>
